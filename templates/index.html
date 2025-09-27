@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Disease Prediction System</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-primary: #0a0a0a;
+            --bg-secondary: #1a1a1a;
+            --bg-card: #252525;
+            --text-primary: #ffffff;
+            --text-secondary: #b0b0b0;
+            --accent-primary: #00d4ff;
+            --accent-secondary: #ff006e;
+            --success: #00ff88;
+            --danger: #ff4757;
+            --warning: #ffa502;
+        }
+
+        body {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            background-image: 
+                radial-gradient(circle at 20% 20%, rgba(0, 212, 255, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(255, 0, 110, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 40% 40%, rgba(0, 255, 136, 0.05) 0%, transparent 50%);
+            background-attachment: fixed;
+        }
+
+        .navbar {
+            background: rgba(26, 26, 26, 0.95) !important;
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(0, 212, 255, 0.2);
+        }
+
+        .navbar-brand {
+            color: var(--accent-primary) !important;
+            font-weight: 700;
+            font-size: 1.5rem;
+        }
+
+        .hero-section {
+            background: linear-gradient(135deg, rgba(0, 212, 255, 0.15) 0%, rgba(255, 0, 110, 0.15) 100%);
+            padding: 4rem 0;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid rgba(0, 212, 255, 0.3);
+        }
+
+        .hero-section h1, .hero-section p, .hero-section h5 {
+            color: var(--text-primary) !important;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+        }
+
+        .hero-section .text-muted {
+            color: var(--text-secondary) !important;
+            opacity: 0.9;
+        }
+
+        .hero-feature-box {
+            background: rgba(37, 37, 37, 0.8);
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            height: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 15px;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 212, 255, 0.2);
+            border-color: var(--accent-primary);
+        }
+
+        .card-header {
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            border-bottom: none;
+            border-radius: 15px 15px 0 0 !important;
+        }
+
+        .card-header h5 {
+            color: white !important;
+            font-weight: 700;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
+        }
+
+        .form-control, .form-select {
+            background: var(--bg-secondary);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            color: var(--text-primary);
+            border-radius: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .form-control:focus, .form-select:focus {
+            background: var(--bg-secondary);
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 0.2rem rgba(0, 212, 255, 0.25);
+            color: var(--text-primary);
+        }
+
+        .form-label {
+            color: var(--text-secondary);
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            border: none;
+            border-radius: 25px;
+            font-weight: 600;
+            padding: 12px 30px;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0, 212, 255, 0.3);
+        }
+
+        .result-positive {
+            background: linear-gradient(135deg, var(--danger), #ff6b6b);
+            border-radius: 15px;
+            padding: 2rem;
+            text-align: center;
+            color: white;
+        }
+
+        .result-negative {
+            background: linear-gradient(135deg, var(--success), #00d2d3);
+            border-radius: 15px;
+            padding: 2rem;
+            text-align: center;
+            color: white;
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .feature-group {
+            background: var(--bg-secondary);
+            padding: 1.5rem;
+            border-radius: 10px;
+            border: 1px solid rgba(0, 212, 255, 0.3);
+        }
+
+        .feature-group h6 {
+            color: var(--accent-primary);
+            margin-bottom: 1rem;
+            font-weight: 700;
+        }
+
+        .feature-group ul li {
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .feature-group ul li small {
+            color: var(--text-secondary);
+        }
+
+        .feature-group ul li strong {
+            color: var(--text-primary);
+        }
+
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 34px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 26px;
+            width: 26px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: var(--accent-primary);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+
+        .loading {
+            display: none;
+        }
+
+        .alert {
+            border-radius: 10px;
+            border: none;
+        }
+
+        .alert-danger {
+            background: rgba(255, 71, 87, 0.1);
+            color: var(--danger);
+            border: 1px solid rgba(255, 71, 87, 0.3);
+        }
+
+        .probability-bar {
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 0.5rem;
+        }
+
+        .footer {
+            background: var(--bg-secondary);
+            border-top: 1px solid rgba(0, 212, 255, 0.2);
+            margin-top: 3rem;
+        }
+
+        @media (max-width: 768px) {
+            .feature-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark fixed-top">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <img src="gaurav.png" alt="Gaurav Gupta" style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover;" class="me-2">
+                AI Disease Prediction System
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <span class="nav-link"><i class="fas fa-user me-1"></i>Gaurav Gupta</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <div class="hero-section" style="margin-top: 76px;">
+        <div class="container text-center">
+            <h1 class="display-4 mb-3">
+                <i class="fas fa-stethoscope me-3"></i>
+                Advanced Disease Prediction
+            </h1>
+            <p class="lead">Harness the power of AI to predict Diabetes, Hypertension, and Obesity with clinical accuracy</p>
+            <div class="row mt-4">
+                <div class="col-md-4">
+                    <div class="hero-feature-box">
+                        <div class="d-flex align-items-center">
+                            <i class="fas fa-heartbeat fa-2x me-3" style="color: var(--accent-primary);"></i>
+                            <div>
+                                <h5 class="mb-0">Real-time Analysis</h5>
+                                <small style="color: var(--text-secondary); font-weight: 500;">Instant predictions</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="hero-feature-box">
+                        <div class="d-flex align-items-center">
+                            <i class="fas fa-shield-alt fa-2x me-3" style="color: var(--success);"></i>
+                            <div>
+                                <h5 class="mb-0">Secure & Private</h5>
+                                <small style="color: var(--text-secondary); font-weight: 500;">Your data stays local</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="hero-feature-box">
+                        <div class="d-flex align-items-center">
+                            <i class="fas fa-chart-line fa-2x me-3" style="color: var(--warning);"></i>
+                            <div>
+                                <h5 class="mb-0">High Accuracy</h5>
+                                <small style="color: var(--text-secondary); font-weight: 500;">ML trained models</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-10">
+                <!-- Disease Selection Card -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-clipboard-list me-2"></i>
+                            Disease Selection & Feature Input
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <!-- Disease Selection -->
+                        <div class="mb-4">
+                            <label for="diseaseSelect" class="form-label">Select Disease Type</label>
+                            <select class="form-select form-select-lg" id="diseaseSelect" onchange="updateFeatureInputs()">
+                                <option value="">Choose a disease to analyze...</option>
+                                <option value="diabetes">🩺 Diabetes (Type 1 & Type 2)</option>
+                                <option value="hypertension">❤️ Hypertension (High Blood Pressure)</option>
+                                <option value="obesity">⚖️ Obesity Risk Assessment</option>
+                            </select>
+                        </div>
+
+                        <!-- Feature Inputs Container -->
+                        <div id="featureInputs" style="display: none;">
+                            <h6 class="mb-3" style="color: var(--accent-primary);">Enter Patient Information:</h6>
+                            <div id="inputFields"></div>
+                            
+                            <!-- Predict Button -->
+                            <div class="text-center mt-4">
+                                <button type="button" class="btn btn-primary btn-lg" onclick="makePrediction()">
+                                    <i class="fas fa-magic me-2"></i>
+                                    <span id="btnText">Analyze & Predict</span>
+                                    <div class="spinner-border spinner-border-sm ms-2 loading" role="status">
+                                        <span class="visually-hidden">Loading...</span>
+                                    </div>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Results Card -->
+                <div id="resultsCard" class="card" style="display: none;">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-chart-pie me-2"></i>
+                            AI Prediction Results
+                        </h5>
+                    </div>
+                    <div class="card-body" id="resultsContent">
+                        <!-- Results will be populated here -->
+                    </div>
+                </div>
+
+                <!-- Error Alert -->
+                <div id="errorAlert" class="alert alert-danger" style="display: none;" role="alert">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <span id="errorMessage"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Feature Information -->
+        <div class="row mt-5">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-info-circle me-2"></i>
+                            Clinical Features Guide
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-lg-4 mb-4">
+                                <div class="feature-group">
+                                    <h6><i class="fas fa-syringe me-2"></i>Diabetes Features</h6>
+                                    <ul class="list-unstyled">
+                                        <li><small><strong>Age:</strong> Patient age in years</small></li>
+                                        <li><small><strong>Gender:</strong> Male or Female</small></li>
+                                        <li><small><strong>Polyuria:</strong> Excessive urination</small></li>
+                                        <li><small><strong>Polydipsia:</strong> Excessive thirst</small></li>
+                                        <li><small><strong>Weight Loss:</strong> Sudden weight loss</small></li>
+                                        <li><small><strong>Fatigue:</strong> Persistent tiredness</small></li>
+                                        <li><small><strong>Polyphagia:</strong> Excessive hunger</small></li>
+                                        <li><small><strong>Visual Blurring:</strong> Blurred vision</small></li>
+                                        <li><small><strong>Delayed Healing:</strong> Slow wound healing</small></li>
+                                        <li><small><strong>Fruity Breath:</strong> Sweet/fruity breath odor</small></li>
+                                        <li><small><strong>Tingling:</strong> Numbness/tingling sensation</small></li>
+                                        <li><small><strong>Acanthosis:</strong> Dark skin patches</small></li>
+                                        <li><small><strong>Family History:</strong> Diabetes in family</small></li>
+                                        <li><small><strong>Hypertension:</strong> High blood pressure</small></li>
+                                        <li><small><strong>Obesity:</strong> Excessive body weight</small></li>
+                                        <li><small><strong>Reproductive Issue:</strong> Reproductive problems</small></li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="col-lg-4 mb-4">
+                                <div class="feature-group">
+                                    <h6><i class="fas fa-heart me-2"></i>Hypertension Features</h6>
+                                    <ul class="list-unstyled">
+                                        <li><small><strong>Age:</strong> Patient age in years</small></li>
+                                        <li><small><strong>Systolic BP:</strong> Upper blood pressure reading</small></li>
+                                        <li><small><strong>Diastolic BP:</strong> Lower blood pressure reading</small></li>
+                                        <li><small><strong>Headache:</strong> Frequent headaches</small></li>
+                                        <li><small><strong>Dizziness:</strong> Feeling dizzy/lightheaded</small></li>
+                                        <li><small><strong>Fatigue:</strong> Persistent tiredness</small></li>
+                                        <li><small><strong>Family History:</strong> Hypertension in family</small></li>
+                                        <li><small><strong>Smoking/Alcohol:</strong> Tobacco/alcohol use</small></li>
+                                        <li><small><strong>Diet/Exercise:</strong> Lifestyle habits</small></li>
+                                        <li><small><strong>Other Conditions:</strong> Cardiovascular/respiratory conditions</small></li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="col-lg-4 mb-4">
+                                <div class="feature-group">
+                                    <h6><i class="fas fa-weight me-2"></i>Obesity Features</h6>
+                                    <ul class="list-unstyled">
+                                        <li><small><strong>Age:</strong> Patient age in years</small></li>
+                                        <li><small><strong>Excess Body Fat:</strong> Visible excess fat</small></li>
+                                        <li><small><strong>Shortness of Breath:</strong> Breathing difficulties</small></li>
+                                        <li><small><strong>Fatigue:</strong> Persistent tiredness</small></li>
+                                        <li><small><strong>Joint/Back Pain:</strong> Musculoskeletal pain</small></li>
+                                        <li><small><strong>Excessive Sweating:</strong> Increased perspiration</small></li>
+                                        <li><small><strong>Sleep Problems:</strong> Sleep disorders/apnea</small></li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer py-4">
+        <div class="container text-center">
+            <div class="row">
+                <div class="col-md-6">
+                    <p class="mb-0">&copy; 2025 AI Disease Prediction System</p>
+                </div>
+                <div class="col-md-6">
+                    <p class="mb-0">Powered by <span style="color: var(--accent-primary);">Machine Learning</span></p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // Feature configuration for each disease based on actual dataset
+        const featureConfig = {
+            diabetes: {
+                features: [
+                    { name: 'age', label: 'Age (years)', type: 'number', placeholder: '20-80' },
+                    { name: 'gender', label: 'Gender', type: 'select', options: ['Male', 'Female'] },
+                    { name: 'polyuria', label: 'Polyuria (Excessive Urination)', type: 'toggle' },
+                    { name: 'polydipsia', label: 'Polydipsia (Excessive Thirst)', type: 'toggle' },
+                    { name: 'sudden_weight_loss', label: 'Sudden Weight Loss', type: 'toggle' },
+                    { name: 'fatigue', label: 'Fatigue', type: 'toggle' },
+                    { name: 'polyphagia', label: 'Polyphagia (Excessive Hunger)', type: 'toggle' },
+                    { name: 'visual_blurring', label: 'Visual Blurring', type: 'toggle' },
+                    { name: 'delayed_healing', label: 'Delayed Healing', type: 'toggle' },
+                    { name: 'fruity_breath', label: 'Fruity Breath', type: 'toggle' },
+                    { name: 'tingling', label: 'Tingling Sensation', type: 'toggle' },
+                    { name: 'acanthosis', label: 'Acanthosis (Dark Skin Patches)', type: 'toggle' },
+                    { name: 'family_history', label: 'Family History of Diabetes', type: 'toggle' },
+                    { name: 'hypertension', label: 'Hypertension', type: 'toggle' },
+                    { name: 'obesity', label: 'Obesity', type: 'toggle' },
+                    { name: 'reproductive_issue', label: 'Reproductive Issues', type: 'toggle' }
+                ]
+            },
+            hypertension: {
+                features: [
+                    { name: 'age', label: 'Age (years)', type: 'number', placeholder: '20-80' },
+                    { name: 'bp_systolic', label: 'Systolic Blood Pressure', type: 'number', placeholder: '90-180' },
+                    { name: 'bp_diastolic', label: 'Diastolic Blood Pressure', type: 'number', placeholder: '60-120' },
+                    { name: 'headache', label: 'Frequent Headaches', type: 'toggle' },
+                    { name: 'dizziness', label: 'Dizziness', type: 'toggle' },
+                    { name: 'fatigue', label: 'Fatigue', type: 'toggle' },
+                    { name: 'family_history', label: 'Family History of Hypertension', type: 'toggle' },
+                    { name: 'smoking_alcohol', label: 'Smoking/Alcohol Use', type: 'toggle' },
+                    { name: 'diet_exercise', label: 'Good Diet & Exercise', type: 'toggle' },
+                    { name: 'other_conditions', label: 'Other Cardiovascular/Respiratory Conditions', type: 'toggle' }
+                ]
+            },
+            obesity: {
+                features: [
+                    { name: 'age', label: 'Age (years)', type: 'number', placeholder: '20-80' },
+                    { name: 'excess_body_fat', label: 'Excess Body Fat', type: 'toggle' },
+                    { name: 'shortness_of_breath', label: 'Shortness of Breath', type: 'toggle' },
+                    { name: 'fatigue', label: 'Fatigue', type: 'toggle' },
+                    { name: 'joint_or_back_pain', label: 'Joint or Back Pain', type: 'toggle' },
+                    { name: 'excessive_sweating', label: 'Excessive Sweating', type: 'toggle' },
+                    { name: 'sleep_problems', label: 'Sleep Problems', type: 'toggle' }
+                ]
+            }
+        };
+
+        function updateFeatureInputs() {
+            const disease = document.getElementById('diseaseSelect').value;
+            const featureInputs = document.getElementById('featureInputs');
+            const inputFields = document.getElementById('inputFields');
+            
+            if (disease === '') {
+                featureInputs.style.display = 'none';
+                return;
+            }
+            
+            const config = featureConfig[disease];
+            let html = '<div class="feature-grid">';
+            
+            config.features.forEach((feature, index) => {
+                if (feature.type === 'number') {
+                    html += `
+                        <div class="feature-input">
+                            <label for="${feature.name}" class="form-label">${feature.label}</label>
+                            <input type="number" 
+                                   class="form-control" 
+                                   id="${feature.name}" 
+                                   placeholder="${feature.placeholder}" 
+                                   step="any" 
+                                   required>
+                        </div>
+                    `;
+                } else if (feature.type === 'select') {
+                    html += `
+                        <div class="feature-input">
+                            <label for="${feature.name}" class="form-label">${feature.label}</label>
+                            <select class="form-select" id="${feature.name}" required>
+                                <option value="">Select...</option>
+                                ${feature.options.map(option => `<option value="${option}">${option}</option>`).join('')}
+                            </select>
+                        </div>
+                    `;
+                } else if (feature.type === 'toggle') {
+                    html += `
+                        <div class="feature-input d-flex align-items-center justify-content-between">
+                            <label class="form-label mb-0">${feature.label}</label>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="${feature.name}">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                    `;
+                }
+            });
+            
+            html += '</div>';
+            inputFields.innerHTML = html;
+            featureInputs.style.display = 'block';
+            hideResults();
+        }
+
+        function makePrediction() {
+            const disease = document.getElementById('diseaseSelect').value;
+            
+            if (!disease) {
+                showError('Please select a disease first.');
+                return;
+            }
+            
+            // Collect feature values
+            const config = featureConfig[disease];
+            const features = {};
+            
+            for (let feature of config.features) {
+                const element = document.getElementById(feature.name);
+                if (feature.type === 'number') {
+                    if (element.value === '') {
+                        showError(`Please enter a value for ${feature.label}.`);
+                        return;
+                    }
+                    features[feature.name] = parseFloat(element.value);
+                } else if (feature.type === 'select') {
+                    if (element.value === '') {
+                        showError(`Please select a value for ${feature.label}.`);
+                        return;
+                    }
+                    features[feature.name] = element.value;
+                } else if (feature.type === 'toggle') {
+                    features[feature.name] = element.checked ? 'Yes' : 'No';
+                }
+            }
+            
+            // Show loading state
+            setLoadingState(true);
+            hideError();
+            hideResults();
+            
+            // Make API call
+            fetch('/predict', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    disease: disease,
+                    features: features
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                setLoadingState(false);
+                if (data.error) {
+                    showError(data.error);
+                } else {
+                    showResults(data);
+                }
+            })
+            .catch(error => {
+                setLoadingState(false);
+                showError('Failed to connect to the server. Please try again.');
+                console.error('Error:', error);
+            });
+        }
+
+        function showResults(data) {
+            const resultsCard = document.getElementById('resultsCard');
+            const resultsContent = document.getElementById('resultsContent');
+            
+            // Determine if result is positive (any disease detected)
+            const isPositive = (data.prediction !== '0' && data.prediction !== 'Negative' && 
+                               data.prediction_text !== 'Negative' && data.prediction_text !== 'No Diabetes');
+            const cardClass = isPositive ? 'result-positive' : 'result-negative';
+            const icon = isPositive ? 'fas fa-exclamation-triangle' : 'fas fa-check-circle';
+            
+            let resultMessage = data.prediction_text;
+            if (data.disease === 'diabetes') {
+                // Handle specific diabetes results
+                if (data.prediction === 'Type1') resultMessage = 'Type 1 Diabetes Detected';
+                else if (data.prediction === 'Type2') resultMessage = 'Type 2 Diabetes Detected';
+                else if (data.prediction === 'Negative') resultMessage = 'No Diabetes Detected';
+            }
+            
+            // Build probability cards based on disease type
+            let probabilityCards = '';
+            
+            if (data.disease === 'diabetes' && data.probability.type1 !== undefined) {
+                // Show all three diabetes probabilities
+                probabilityCards = `
+                    <div class="col-md-4">
+                        <div class="card" style="background: var(--bg-secondary); border: 1px solid rgba(0, 255, 136, 0.3); height: 140px;">
+                            <div class="card-body text-center d-flex flex-column justify-content-center">
+                                <h6 class="card-title" style="color: var(--success);">No Diabetes</h6>
+                                <h3 style="color: var(--success);">${(data.probability.negative * 100).toFixed(1)}%</h3>
+                                <div class="probability-bar" style="background: rgba(0, 255, 136, 0.2);">
+                                    <div style="width: ${data.probability.negative * 100}%; height: 100%; background: var(--success);"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card" style="background: var(--bg-secondary); border: 1px solid rgba(255, 165, 2, 0.3); height: 140px;">
+                            <div class="card-body text-center d-flex flex-column justify-content-center">
+                                <h6 class="card-title" style="color: var(--warning);">Type 1 Diabetes</h6>
+                                <h3 style="color: var(--warning);">${(data.probability.type1 * 100).toFixed(1)}%</h3>
+                                <div class="probability-bar" style="background: rgba(255, 165, 2, 0.2);">
+                                    <div style="width: ${data.probability.type1 * 100}%; height: 100%; background: var(--warning);"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card" style="background: var(--bg-secondary); border: 1px solid rgba(255, 71, 87, 0.3); height: 140px;">
+                            <div class="card-body text-center d-flex flex-column justify-content-center">
+                                <h6 class="card-title" style="color: var(--danger);">Type 2 Diabetes</h6>
+                                <h3 style="color: var(--danger);">${(data.probability.type2 * 100).toFixed(1)}%</h3>
+                                <div class="probability-bar" style="background: rgba(255, 71, 87, 0.2);">
+                                    <div style="width: ${data.probability.type2 * 100}%; height: 100%; background: var(--danger);"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                // Standard binary classification for hypertension/obesity
+                probabilityCards = `
+                    <div class="col-md-6">
+                        <div class="card" style="background: var(--bg-secondary); border: 1px solid rgba(0, 255, 136, 0.3); height: 140px;">
+                            <div class="card-body text-center d-flex flex-column justify-content-center">
+                                <h6 class="card-title" style="color: var(--success);">Negative Probability</h6>
+                                <h3 style="color: var(--success);">${(data.probability.negative * 100).toFixed(1)}%</h3>
+                                <div class="probability-bar" style="background: rgba(0, 255, 136, 0.2);">
+                                    <div style="width: ${data.probability.negative * 100}%; height: 100%; background: var(--success);"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card" style="background: var(--bg-secondary); border: 1px solid rgba(255, 71, 87, 0.3); height: 140px;">
+                            <div class="card-body text-center d-flex flex-column justify-content-center">
+                                <h6 class="card-title" style="color: var(--danger);">Positive Probability</h6>
+                                <h3 style="color: var(--danger);">${(data.probability.positive * 100).toFixed(1)}%</h3>
+                                <div class="probability-bar" style="background: rgba(255, 71, 87, 0.2);">
+                                    <div style="width: ${data.probability.positive * 100}%; height: 100%; background: var(--danger);"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            resultsContent.innerHTML = `
+                <div class="${cardClass}">
+                    <i class="${icon} fa-4x mb-3"></i>
+                    <h3 class="mb-3">${resultMessage}</h3>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5>Confidence Score</h5>
+                            <h2>${(data.confidence * 100).toFixed(1)}%</h2>
+                        </div>
+                        <div class="col-md-6">
+                            <h5>Risk Level</h5>
+                            <h2>${data.confidence > 0.8 ? 'High' : data.confidence > 0.6 ? 'Medium' : 'Low'}</h2>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row mt-4">
+                    ${probabilityCards}
+                </div>
+                
+                <div class="alert mt-4" role="alert" style="background: rgba(0, 212, 255, 0.1); border: 1px solid rgba(0, 212, 255, 0.3); color: var(--accent-primary);">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <strong>Recommendation:</strong> ${isPositive ? 
+                        'Please consult with a healthcare professional for proper medical evaluation and treatment.' : 
+                        'Continue maintaining a healthy lifestyle and regular medical check-ups.'}
+                </div>
+            `;
+            
+            resultsCard.style.display = 'block';
+            resultsCard.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function showError(message) {
+            const errorAlert = document.getElementById('errorAlert');
+            const errorMessage = document.getElementById('errorMessage');
+            
+            errorMessage.textContent = message;
+            errorAlert.style.display = 'block';
+            errorAlert.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function hideError() {
+            document.getElementById('errorAlert').style.display = 'none';
+        }
+
+        function hideResults() {
+            document.getElementById('resultsCard').style.display = 'none';
+        }
+
+        function setLoadingState(loading) {
+            const btnText = document.getElementById('btnText');
+            const spinner = document.querySelector('.loading');
+            const button = document.querySelector('button[onclick="makePrediction()"]');
+            
+            if (loading) {
+                btnText.textContent = 'Analyzing...';
+                spinner.style.display = 'inline-block';
+                button.disabled = true;
+            } else {
+                btnText.textContent = 'Analyze & Predict';
+                spinner.style.display = 'none';
+                button.disabled = false;
+            }
+        }
+
+        // Smooth scrolling for anchors
+        document.addEventListener('DOMContentLoaded', function() {
+            // Add some visual effects
+            const cards = document.querySelectorAll('.card');
+            cards.forEach((card, index) => {
+                card.style.animationDelay = `${index * 0.1}s`;
+            });
+        });
+    </script>
+</body>
+</html>
