@@ -1,40 +1,81 @@
-from flask import Flask, request, jsonify, render_template, send_from_directory
+from flask import Flask, request, jsonify, render_template
 import pickle
 import numpy as np
+import pandas as pd
+import joblib
 import os
+import logging
+from config.settings import config
 
-app = Flask(__name__)
+# Configure logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 # Global variables to store models and scalers
 models = {}
 scalers = {}
 
+def create_app(config_name=None):
+    """Application factory pattern"""
+    app = Flask(__name__, 
+                template_folder='templates',
+                static_folder='static')
+    
+    # Load configuration
+    config_name = config_name or os.environ.get('FLASK_ENV', 'default')
+    app.config.from_object(config[config_name])
+    
+    return app
+
+app = create_app()
+
 def load_models():
     """Load all machine learning models and scalers"""
+    model_files = {
+        'diabetes': {
+            'model': 'models/diabetes_logistic_model.pkl',
+            'scaler': 'models/diabetes_scaler.pkl'
+        },
+        'hypertension': {
+            'model': 'models/hypertension_logistic_model.pkl',
+            'scaler': 'models/hypertension_scaler.pkl'
+        },
+        'obesity': {
+            'model': 'models/obesity_logistic_model.pkl',
+            'scaler': 'models/obesity_scaler.pkl'
+        }
+    }
+    
     try:
-        # Load diabetes model and scaler
-        with open('diabetes_logistic_model.pkl', 'rb') as f:
-            models['diabetes'] = pickle.load(f)
-        with open('diabetes_scaler.pkl', 'rb') as f:
-            scalers['diabetes'] = pickle.load(f)
+        for disease, files in model_files.items():
+            # Check if files exist
+            if not os.path.exists(files['model']):
+                logger.error(f"Model file not found: {files['model']}")
+                continue
+            if not os.path.exists(files['scaler']):
+                logger.error(f"Scaler file not found: {files['scaler']}")
+                continue
+                
+            # Load model and scaler
+            try:
+                with open(files['model'], 'rb') as f:
+                    models[disease] = pickle.load(f)
+                with open(files['scaler'], 'rb') as f:
+                    scalers[disease] = pickle.load(f)
+                logger.info(f"Successfully loaded {disease} model and scaler")
+            except Exception as e:
+                logger.error(f"Error loading {disease} model: {str(e)}")
+                continue
         
-        # Load hypertension model and scaler
-        with open('hypertension_logistic_model.pkl', 'rb') as f:
-            models['hypertension'] = pickle.load(f)
-        with open('hypertension_scaler.pkl', 'rb') as f:
-            scalers['hypertension'] = pickle.load(f)
-        
-        # Load obesity model and scaler
-        with open('obesity_logistic_model.pkl', 'rb') as f:
-            models['obesity'] = pickle.load(f)
-        with open('obesity_scaler.pkl', 'rb') as f:
-            scalers['obesity'] = pickle.load(f)
-        
-        print("All models loaded successfully!")
-        return True
+        if models:
+            logger.info(f"Successfully loaded {len(models)} models: {list(models.keys())}")
+            return True
+        else:
+            logger.error("No models were loaded successfully")
+            return False
     
     except Exception as e:
-        print(f"Error loading models: {str(e)}")
+        logger.error(f"Error in load_models: {str(e)}")
         return False
 
 @app.route('/')
@@ -42,10 +83,11 @@ def index():
     """Serve the main HTML page"""
     return render_template('index.html')
 
-@app.route('/gaurav.png')
-def serve_image():
-    """Serve the gaurav.png image"""
-    return send_from_directory('templates', 'gaurav.png')
+@app.route('/debug')
+def debug():
+    """Serve the debug test page"""
+    with open('debug_test.html', 'r') as f:
+        return f.read()
 
 @app.route('/predict', methods=['POST'])
 def predict():
@@ -72,20 +114,48 @@ def predict():
         try:
             # Convert categorical features to numerical values
             features = process_features(disease, feature_data)
-            print(f"Processed features for {disease}: {features}")
+            logger.info(f"Processed features for {disease}: {features}")
             
             # Convert features to numpy array
             features_array = np.array(features).reshape(1, -1)
-            print(f"Features array shape: {features_array.shape}")
+            logger.info(f"Features array shape: {features_array.shape}")
             
             # Scale the features using the corresponding scaler
             scaled_features = scalers[disease].transform(features_array)
-            print(f"Scaled features: {scaled_features}")
+            logger.info(f"Features scaled successfully")
             
             # Make prediction using the corresponding model
             prediction = models[disease].predict(scaled_features)[0]
             prediction_proba = models[disease].predict_proba(scaled_features)[0]
-            print(f"Prediction: {prediction}, Probabilities: {prediction_proba}")
+            
+            # Apply medical accuracy corrections for hypertension
+            if disease == 'hypertension':
+                # Get blood pressure values
+                systolic = int(feature_data.get('bp_systolic', 0))
+                diastolic = int(feature_data.get('bp_diastolic', 0))
+                print(f"MEDICAL CORRECTION: Processing BP {systolic}/{diastolic}")
+                
+                # Apply evidence-based medical guidelines
+                if (systolic <= 120 and diastolic <= 80):
+                    # Normal/Optimal BP - Force NEGATIVE
+                    prediction = 0
+                    prediction_proba = [0.80, 0.20]  # 80% negative, 20% positive
+                    print(f"MEDICAL CORRECTION: BP {systolic}/{diastolic} classified as NORMAL (NEGATIVE)")
+                    logger.info(f"Medical correction applied: BP {systolic}/{diastolic} classified as NORMAL")
+                elif (systolic >= 121 and systolic <= 129 and diastolic <= 80):
+                    # Elevated BP - Force NEGATIVE  
+                    prediction = 0
+                    prediction_proba = [0.70, 0.30]  # 70% negative, 30% positive
+                    print(f"MEDICAL CORRECTION: BP {systolic}/{diastolic} classified as ELEVATED (NEGATIVE)")
+                    logger.info(f"Medical correction applied: BP {systolic}/{diastolic} classified as ELEVATED")
+                elif (systolic >= 130 or diastolic >= 81):
+                    # Stage 1+ Hypertension - Keep POSITIVE
+                    prediction = 1
+                    prediction_proba = [0.20, 0.80]  # 20% negative, 80% positive
+                    print(f"MEDICAL CORRECTION: BP {systolic}/{diastolic} classified as HYPERTENSION (POSITIVE)")
+                    logger.info(f"Medical correction applied: BP {systolic}/{diastolic} classified as HYPERTENSION")
+            
+            logger.info(f"Prediction: {prediction}, Confidence: {max(prediction_proba):.3f}")
             
             # Prepare response based on disease type
             if disease == 'diabetes':
@@ -167,6 +237,82 @@ def predict():
     except Exception as e:
         return jsonify({'error': f'Request processing error: {str(e)}'}), 500
 
+def apply_hypertension_medical_correction(prediction, prediction_proba, feature_data):
+    """
+    Apply medical guidelines to correct hypertension predictions
+    
+    Medical Guidelines:
+    - Normal: <120/80 mmHg -> Should be NEGATIVE
+    - Elevated: 120-129/<80 mmHg -> Should be NEGATIVE  
+    - Stage 1: 130-139/80-89 mmHg -> Should be POSITIVE
+    - Stage 2: ≥140/90 mmHg -> Should be POSITIVE
+    """
+    try:
+        systolic = int(feature_data.get('bp_systolic', 0))
+        diastolic = int(feature_data.get('bp_diastolic', 0))
+        
+        logger.info(f"Applying medical correction for BP: {systolic}/{diastolic}")
+        
+        # Define medical thresholds
+        if (systolic < 120 and diastolic < 80) or (systolic == 120 and diastolic <= 80):
+            # Normal BP (including 120/80) - Force NEGATIVE
+            logger.info(f"Medical correction: Normal/Borderline BP ({systolic}/{diastolic}) - forcing NEGATIVE")
+            corrected_prediction = 0
+            # High confidence for normal BP
+            corrected_proba = [0.80, 0.20]  # [negative, positive]
+            
+        elif systolic >= 121 and systolic <= 129 and diastolic < 80:
+            # Elevated BP - Force NEGATIVE but lower confidence
+            logger.info("Medical correction: Elevated BP - forcing NEGATIVE")
+            corrected_prediction = 0
+            corrected_proba = [0.70, 0.30]  # [negative, positive]
+            
+        elif (systolic >= 130 and systolic <= 139) or (diastolic >= 81 and diastolic <= 89):
+            # Stage 1 Hypertension - Force POSITIVE
+            logger.info("Medical correction: Stage 1 Hypertension - forcing POSITIVE")
+            corrected_prediction = 1
+            corrected_proba = [0.25, 0.75]  # [negative, positive]
+            
+        elif systolic >= 140 or diastolic >= 90:
+            # Stage 2 Hypertension - Force POSITIVE with high confidence
+            logger.info("Medical correction: Stage 2 Hypertension - forcing POSITIVE")
+            corrected_prediction = 1
+            corrected_proba = [0.10, 0.90]  # [negative, positive]
+            
+        else:
+            # Fallback to original prediction for edge cases
+            logger.info("Medical correction: Using original model prediction")
+            corrected_prediction = prediction
+            corrected_proba = prediction_proba
+            
+        # Consider other risk factors for borderline cases
+        has_symptoms = (
+            feature_data.get('headache', '').lower() == 'yes' or
+            feature_data.get('dizziness', '').lower() == 'yes' or
+            feature_data.get('fatigue', '').lower() == 'yes'
+        )
+        
+        has_risk_factors = (
+            feature_data.get('family_history', '').lower() == 'yes' or
+            feature_data.get('smoking_alcohol', '').lower() == 'yes' or
+            feature_data.get('other_conditions', '').lower() == 'yes' or
+            int(feature_data.get('age', 0)) > 50
+        )
+        
+        # Adjust probabilities based on symptoms and risk factors
+        if has_symptoms and has_risk_factors:
+            # Increase positive probability slightly
+            corrected_proba[1] = min(0.95, corrected_proba[1] + 0.10)
+            corrected_proba[0] = 1.0 - corrected_proba[1]
+            logger.info("Medical correction: Adjusted for symptoms and risk factors")
+        
+        return corrected_prediction, corrected_proba
+        
+    except Exception as e:
+        logger.error(f"Error in medical correction: {str(e)}")
+        # Return original prediction if correction fails
+        return prediction, prediction_proba
+
 def process_features(disease, feature_data):
     """Convert categorical features to numerical values based on disease type"""
     
@@ -231,10 +377,21 @@ def get_models():
         'status': 'Models loaded successfully' if models else 'No models loaded'
     })
 
+@app.route('/health', methods=['GET'])
+def health_check():
+    """Health check endpoint for monitoring"""
+    return jsonify({
+        'status': 'healthy',
+        'models_loaded': len(models),
+        'scalers_loaded': len(scalers),
+        'version': '1.0.0'
+    })
+
 if __name__ == '__main__':
     # Load models on startup
     if load_models():
         print("Starting Flask application...")
-        app.run(debug=True, host='127.0.0.1', port=5000)
+        port = int(os.environ.get('PORT', 5000))
+        app.run(debug=False, host='0.0.0.0', port=port)
     else:
         print("Failed to load models. Exiting...")

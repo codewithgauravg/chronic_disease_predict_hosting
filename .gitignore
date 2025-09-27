@@ -4,66 +4,36 @@ __pycache__/
 *$py.class
 *.so
 .Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
-MANIFEST
-
-# PyInstaller
-*.manifest
-*.spec
-
-# Installer logs
-pip-log.txt
-pip-delete-this-directory.txt
-
-# Unit test / coverage reports
-htmlcov/
-.tox/
-.coverage
-.coverage.*
-.cache
-nosetests.xml
-coverage.xml
-*.cover
-.hypothesis/
-.pytest_cache/
-
-# Environments
-.env
-.venv
 env/
 venv/
 ENV/
-env.bak/
-venv.bak/
+.venv/
+
+# Testing
+test_*.py
+*_test.py
+debug_test.html
+
+# Development
+*.log
+.env
+.DS_Store
+
+# Documentation  
+PROJECT_SUMMARY.md
+demo_risk_examples.md
+deploy_commands.md
+
+# Docker (not needed for Render)
+Dockerfile
+start.sh
 
 # IDE
 .vscode/
 .idea/
 *.swp
 *.swo
-*~
 
 # OS
-.DS_Store
 Thumbs.db
-
-# Flask
-instance/
-.webassets-cache
-
-# Logs
-*.log
+.DS_Store
